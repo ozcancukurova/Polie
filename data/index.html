@@ -22,11 +22,16 @@
         </div>
 
         <!-- Kart İçeriği -->
-        <div class="flex-grow flex flex-col items-center justify-center p-6 text-center pb-24">
+        <div class="flex-grow flex flex-col items-center justify-center p-6 text-center pb-28">
             
-            <!-- Type Chip -->
-            <div id="type-chip" class="text-sm font-bold px-4 py-1 rounded-full mb-6 bg-blue-100 text-blue-700 uppercase tracking-wider">
-                Typ
+            <!-- Üst Bilgi: Type Chip & Bilinme Rozeti (Bonus) -->
+            <div class="flex items-center justify-center gap-2 mb-6">
+                <div id="type-chip" class="text-sm font-bold px-4 py-1 rounded-full bg-blue-100 text-blue-700 uppercase tracking-wider">
+                    Typ
+                </div>
+                <div id="known-badge" class="hidden text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200">
+                    0x gewusst
+                </div>
             </div>
 
             <!-- German Text -->
@@ -55,10 +60,16 @@
             </button>
         </div>
 
-        <!-- Sticky Continue Button -->
-        <div class="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-100 p-4 pb-6">
-            <button onclick="loadRandomCard()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg transition transform active:scale-95 text-lg">
-                Weiter
+        <!-- Sticky Bottom Bar (İkili Buton Yapısı) -->
+        <div class="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-100 p-4 pb-6 flex gap-3">
+            <!-- Biliyorum Butonu (Known_Count +1 ve Sonraki Kart) -->
+            <button onclick="markAsKnown()" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-4 rounded-xl shadow-lg transition transform active:scale-95 text-base flex items-center justify-center gap-1">
+                <span>✓</span> Ich weiß es
+            </button>
+
+            <!-- Normal Geçiş Butonu -->
+            <button onclick="loadRandomCard()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg transition transform active:scale-95 text-base">
+                Weiter →
             </button>
         </div>
     </div>
@@ -67,6 +78,7 @@
         const API_URL = "https://script.google.com/macros/s/AKfycbxiq-oZ9L2TVbUqRpd4Vbvm-SIyg6QLHj_aASIt232jAPJ4_H1LTdfT78FFAhDN2O_5RA/exec"; 
         
         let currentRow = null;
+        let isRevealed = false; // Aynı kartta blur sayacının birden fazla artmasını önlemek için kilit
 
         // Renk paleti eşleştirmeleri
         const typeColors = {
@@ -84,14 +96,13 @@
                 const data = await response.json();
                 
                 if (data.error) {
-                    // Eğer backend'den (Apps Script) Türkçe hata gelirse onu da alert eder. 
-                    // İsterseniz backend'deki "Gösterilecek kart kalmadı!" metnini de "Keine Karten mehr verfügbar!" olarak değiştirebilirsiniz.
                     alert(data.error);
                     showLoading(false);
                     return;
                 }
 
                 currentRow = data.row;
+                isRevealed = false; // Yeni kart için blur kilidini sıfırla
                 populateCard(data);
             } catch (err) {
                 alert("Ein Fehler ist aufgetreten. Bitte überprüfe deine Verbindung.");
@@ -115,7 +126,16 @@
             // Çip rengini ayarla
             const chip = document.getElementById('type-chip');
             chip.innerText = data.type || "Other";
-            chip.className = `text-sm font-bold px-4 py-1 rounded-full mb-6 uppercase tracking-wider ${typeColors[data.type] || typeColors['Other']}`;
+            chip.className = `text-sm font-bold px-4 py-1 rounded-full uppercase tracking-wider ${typeColors[data.type] || typeColors['Other']}`;
+
+            // Bilinme Rozetini (Bonus) ayarla
+            const badge = document.getElementById('known-badge');
+            if (data.knownCount && data.knownCount > 0) {
+                badge.innerText = `✓ ${data.knownCount}x gewusst`;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
 
             // Blur'u geri getir
             const revealArea = document.getElementById('reveal-area');
@@ -130,6 +150,24 @@
             const revealArea = document.getElementById('reveal-area');
             revealArea.classList.remove('is-blurred');
             document.getElementById('click-hint').style.display = 'none';
+
+            // Eğer bu kartta daha önce blur açılmadıysa arka planda H sütununu 1 artır
+            if (!isRevealed && currentRow) {
+                isRevealed = true;
+                fetch(`${API_URL}?action=increment_reveal&row=${currentRow}`)
+                    .catch(err => console.error("Reveal-Zähler Fehler:", err));
+            }
+        }
+
+        function markAsKnown() {
+            if (!currentRow) return;
+            
+            // Arka planda I sütununu 1 artır (Kullanıcıyı bekletmemek için await kullanmadan tetikliyoruz)
+            fetch(`${API_URL}?action=increment_known&row=${currentRow}`)
+                .catch(err => console.error("Known-Zähler Fehler:", err));
+            
+            // Anında sıradaki karta geç
+            loadRandomCard();
         }
 
         function renderStars(currentRating) {
