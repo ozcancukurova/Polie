@@ -6,7 +6,6 @@
     <title>Deutsch Karteikarten</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* Blurlu alan için geçiş efekti */
         .reveal-content { transition: filter 0.3s ease; }
         .is-blurred { filter: blur(8px); cursor: pointer; user-select: none; }
     </style>
@@ -21,11 +20,18 @@
             <p class="text-gray-500 font-semibold animate-pulse">Wird geladen...</p>
         </div>
 
+        <!-- Üst Bar (Not Ekleme Butonu) -->
+        <div class="w-full flex justify-end p-4 pb-0">
+            <button onclick="openNoteDialog()" id="note-btn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition flex items-center gap-1.5">
+                <span>📝</span> <span id="note-btn-text">Notiz hinzufügen</span>
+            </button>
+        </div>
+
         <!-- Kart İçeriği -->
-        <div class="flex-grow flex flex-col items-center justify-center p-6 text-center pb-28">
+        <div class="flex-grow flex flex-col items-center justify-center p-6 pt-2 text-center pb-28">
             
-            <!-- Üst Bilgi: Type Chip & Bilinme Rozeti (Bonus) -->
-            <div class="flex items-center justify-center gap-2 mb-6">
+            <!-- Üst Bilgi: Type Chip & Bilinme Rozeti -->
+            <div class="flex items-center justify-center gap-2 mb-5">
                 <div id="type-chip" class="text-sm font-bold px-4 py-1 rounded-full bg-blue-100 text-blue-700 uppercase tracking-wider">
                     Typ
                 </div>
@@ -35,9 +41,15 @@
             </div>
 
             <!-- German Text -->
-            <h1 id="german-text" class="text-4xl font-extrabold text-gray-800 mb-8 leading-tight">
+            <h1 id="german-text" class="text-4xl font-extrabold text-gray-800 mb-6 leading-tight">
                 ...
             </h1>
+
+            <!-- Kayıtlı Not Alanı (Eğer not varsa görünür) -->
+            <div id="note-display" onclick="openNoteDialog()" class="hidden cursor-pointer bg-amber-50/80 border border-amber-200 text-amber-900 text-sm rounded-xl px-4 py-2.5 mb-6 w-full text-left shadow-sm">
+                <span class="font-bold text-amber-700 text-xs uppercase tracking-wider block mb-0.5">Meine Notiz:</span>
+                <p id="note-text" class="italic"></p>
+            </div>
 
             <!-- English & Example (Blurlu Alan) -->
             <div id="reveal-area" class="reveal-content is-blurred bg-gray-100 rounded-xl p-6 w-full mb-8 shadow-inner" onclick="removeBlur()">
@@ -62,7 +74,7 @@
 
         <!-- Sticky Bottom Bar (İkili Buton Yapısı) -->
         <div class="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-100 p-4 pb-6 flex gap-3">
-            <!-- Biliyorum Butonu (Known_Count +1 ve Sonraki Kart) -->
+            <!-- Biliyorum Butonu -->
             <button onclick="markAsKnown()" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-4 rounded-xl shadow-lg transition transform active:scale-95 text-base flex items-center justify-center gap-1">
                 <span>✓</span> Ich weiß es
             </button>
@@ -78,9 +90,9 @@
         const API_URL = "https://script.google.com/macros/s/AKfycbxiq-oZ9L2TVbUqRpd4Vbvm-SIyg6QLHj_aASIt232jAPJ4_H1LTdfT78FFAhDN2O_5RA/exec"; 
         
         let currentRow = null;
-        let isRevealed = false; // Aynı kartta blur sayacının birden fazla artmasını önlemek için kilit
+        let currentNote = "";
+        let isRevealed = false;
 
-        // Renk paleti eşleştirmeleri
         const typeColors = {
             'Name': 'bg-blue-100 text-blue-700',
             'Verb': 'bg-red-100 text-red-700',
@@ -102,7 +114,8 @@
                 }
 
                 currentRow = data.row;
-                isRevealed = false; // Yeni kart için blur kilidini sıfırla
+                currentNote = data.note || "";
+                isRevealed = false;
                 populateCard(data);
             } catch (err) {
                 alert("Ein Fehler ist aufgetreten. Bitte überprüfe deine Verbindung.");
@@ -111,7 +124,6 @@
         }
 
         function populateCard(data) {
-            // Verileri DOM'a yaz
             document.getElementById('german-text').innerText = data.german;
             document.getElementById('english-text').innerText = data.english;
             
@@ -128,7 +140,7 @@
             chip.innerText = data.type || "Other";
             chip.className = `text-sm font-bold px-4 py-1 rounded-full uppercase tracking-wider ${typeColors[data.type] || typeColors['Other']}`;
 
-            // Bilinme Rozetini (Bonus) ayarla
+            // Bilinme Rozetini ayarla
             const badge = document.getElementById('known-badge');
             if (data.knownCount && data.knownCount > 0) {
                 badge.innerText = `✓ ${data.knownCount}x gewusst`;
@@ -136,6 +148,9 @@
             } else {
                 badge.classList.add('hidden');
             }
+
+            // Not alanını güncelle
+            updateNoteUI(currentNote);
 
             // Blur'u geri getir
             const revealArea = document.getElementById('reveal-area');
@@ -146,12 +161,44 @@
             renderStars(data.popularity);
         }
 
+        function updateNoteUI(note) {
+            const noteDisplay = document.getElementById('note-display');
+            const noteText = document.getElementById('note-text');
+            const noteBtnText = document.getElementById('note-btn-text');
+
+            if (note && note.trim() !== "") {
+                noteText.innerText = note;
+                noteDisplay.classList.remove('hidden');
+                noteBtnText.innerText = "Notiz bearbeiten";
+            } else {
+                noteDisplay.classList.add('hidden');
+                noteBtnText.innerText = "Notiz hinzufügen";
+            }
+        }
+
+        // Native Dialog ile Not Ekleme / Düzenleme
+        function openNoteDialog() {
+            if (!currentRow) return;
+            
+            // Telefonun klavyesini tetikleyen native prompt penceresi
+            const newNote = prompt("Notiz für dieses Wort eingeben:", currentNote);
+            
+            // Kullanıcı "İptal"e basmadıysa (null değilse) kaydet
+            if (newNote !== null) {
+                currentNote = newNote.trim();
+                updateNoteUI(currentNote); // Ekranda anında güncelle
+                
+                // Arka planda Google Sheets'e (J sütunu) yaz
+                fetch(`${API_URL}?action=save_note&row=${currentRow}&note=${encodeURIComponent(currentNote)}`)
+                    .catch(err => console.error("Notiz konnte nicht gespeichert werden:", err));
+            }
+        }
+
         function removeBlur() {
             const revealArea = document.getElementById('reveal-area');
             revealArea.classList.remove('is-blurred');
             document.getElementById('click-hint').style.display = 'none';
 
-            // Eğer bu kartta daha önce blur açılmadıysa arka planda H sütununu 1 artır
             if (!isRevealed && currentRow) {
                 isRevealed = true;
                 fetch(`${API_URL}?action=increment_reveal&row=${currentRow}`)
@@ -161,12 +208,8 @@
 
         function markAsKnown() {
             if (!currentRow) return;
-            
-            // Arka planda I sütununu 1 artır (Kullanıcıyı bekletmemek için await kullanmadan tetikliyoruz)
             fetch(`${API_URL}?action=increment_known&row=${currentRow}`)
                 .catch(err => console.error("Known-Zähler Fehler:", err));
-            
-            // Anında sıradaki karta geç
             loadRandomCard();
         }
 
@@ -185,10 +228,8 @@
         }
 
         function rateCard(rating) {
-            renderStars(rating); // Ekranda hemen göster
+            renderStars(rating);
             if(!currentRow) return;
-            
-            // Arka planda sheet'i güncelle
             fetch(`${API_URL}?action=update_popularity&row=${currentRow}&rating=${rating}`)
                 .catch(err => console.error("Sterne konnten nicht aktualisiert werden", err));
         }
@@ -198,7 +239,7 @@
             if(confirm("Dieses Wort wird nicht mehr angezeigt. Bist du sicher?")) {
                 showLoading(true);
                 await fetch(`${API_URL}?action=hide_card&row=${currentRow}`);
-                loadRandomCard(); // Yeni karta geç
+                loadRandomCard();
             }
         }
 
@@ -206,7 +247,6 @@
             document.getElementById('loading').style.display = show ? 'flex' : 'none';
         }
 
-        // Sayfa açıldığında ilk kartı yükle
         window.onload = loadRandomCard;
     </script>
 </body>
