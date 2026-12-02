@@ -12,29 +12,32 @@
 </head>
 <body class="bg-gray-50 flex justify-center min-h-[100dvh]">
 
-    <!-- Ana Konteyner (Mobil genişliğinde) -->
+    <!-- Ana Konteyner -->
     <div class="w-full max-w-md bg-white min-h-[100dvh] shadow-xl flex flex-col relative">
         
         <!-- Yükleniyor Ekranı -->
-        <div id="loading" class="absolute inset-0 bg-white/80 z-50 flex items-center justify-center">
-            <p class="text-gray-500 font-semibold animate-pulse">Wird geladen...</p>
+        <div id="loading" class="absolute inset-0 bg-white/90 z-50 flex flex-col items-center justify-center">
+            <p class="text-gray-600 font-semibold animate-pulse text-lg">10 Karten werden geladen...</p>
         </div>
 
-        <!-- Üst Bar: Sol tarafta Counter & Reveal sayaçları, Sağ tarafta Not Ekleme -->
-        <div class="w-full flex items-center justify-between p-4 pb-0">
-            <!-- Sayaçlar (Sol Üst) -->
-            <div class="flex items-center gap-2 text-xs font-semibold text-gray-500">
-                <span title="Angesehen (Counter)" class="bg-gray-100 px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+        <!-- Üst Bar: Sol tarafta Sıra & Sayaçlar, Sağ tarafta Not Ekleme -->
+        <div class="w-full flex items-center justify-between p-4 pb-0 gap-2">
+            <!-- Sayaçlar + Deste İlerlemesi -->
+            <div class="flex items-center gap-1.5 text-xs font-semibold text-gray-500">
+                <span title="Aktuelle Karte im Stapel" class="bg-indigo-50 text-indigo-700 border border-indigo-100 px-2.5 py-1.5 rounded-lg font-bold">
+                    🗂️ <span id="deck-progress">1/10</span>
+                </span>
+                <span title="Angesehen (Counter)" class="bg-gray-100 px-2 py-1.5 rounded-lg flex items-center gap-1">
                     👁️ <span id="counter-stat">0</span>
                 </span>
-                <span title="Aufgedeckt (Reveal Count)" class="bg-gray-100 px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                <span title="Aufgedeckt (Reveal Count)" class="bg-gray-100 px-2 py-1.5 rounded-lg flex items-center gap-1">
                     💡 <span id="reveal-stat">0</span>
                 </span>
             </div>
 
-            <!-- Not Butonu (Sağ Üst) -->
-            <button onclick="openNoteDialog()" id="note-btn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition flex items-center gap-1.5">
-                <span>📝</span> <span id="note-btn-text">Notiz hinzufügen</span>
+            <!-- Sağ Üst: Not Butonu -->
+            <button onclick="openNoteDialog()" id="note-btn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition flex items-center gap-1">
+                <span>📝</span> <span id="note-btn-text">+ Notiz</span>
             </button>
         </div>
 
@@ -56,10 +59,10 @@
                 ...
             </h1>
 
-            <!-- Example Text (Artık doğrudan görünür ve Almanca kelimenin hemen altında) -->
+            <!-- Example Text (Doğrudan görünür) -->
             <p id="example-text" class="text-lg text-gray-600 italic mb-6 max-w-sm leading-snug"></p>
 
-            <!-- Kayıtlı Not Alanı (Eğer not varsa görünür) -->
+            <!-- Kayıtlı Not Alanı -->
             <div id="note-display" onclick="openNoteDialog()" class="hidden cursor-pointer bg-amber-50/80 border border-amber-200 text-amber-900 text-sm rounded-xl px-4 py-2.5 mb-6 w-full text-left shadow-sm">
                 <span class="font-bold text-amber-700 text-xs uppercase tracking-wider block mb-0.5">Meine Notiz:</span>
                 <p id="note-text" class="italic"></p>
@@ -74,9 +77,7 @@
             <!-- Stars (Popularity) -->
             <div class="mb-4">
                 <p class="text-xs text-gray-400 uppercase tracking-widest font-semibold mb-2">Bekanntheit</p>
-                <div class="flex space-x-2" id="star-container">
-                    <!-- Yıldızlar JS ile doldurulacak -->
-                </div>
+                <div class="flex space-x-2" id="star-container"></div>
             </div>
 
             <!-- Hide Button -->
@@ -85,15 +86,15 @@
             </button>
         </div>
 
-        <!-- Sticky Bottom Bar (İkili Buton Yapısı) -->
+        <!-- Sticky Bottom Bar -->
         <div class="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-100 p-4 pb-6 flex gap-3">
-            <!-- Biliyorum Butonu -->
+            <!-- Biliyorum Butonu (Sayacı +1 artırır ve sıradaki karta geçer) -->
             <button onclick="markAsKnown()" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-4 rounded-xl shadow-lg transition transform active:scale-95 text-base flex items-center justify-center gap-1">
                 <span>✓</span> Ich weiß es
             </button>
 
-            <!-- Normal Geçiş Butonu -->
-            <button onclick="loadRandomCard()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg transition transform active:scale-95 text-base">
+            <!-- Sıradaki Kart Butonu -->
+            <button onclick="nextCard()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg transition transform active:scale-95 text-base">
                 Weiter →
             </button>
         </div>
@@ -102,9 +103,8 @@
     <script>
         const API_URL = "https://script.google.com/macros/s/AKfycbxiq-oZ9L2TVbUqRpd4Vbvm-SIyg6QLHj_aASIt232jAPJ4_H1LTdfT78FFAhDN2O_5RA/exec"; 
         
-        let currentRow = null;
-        let currentNote = "";
-        let currentRevealCount = 0;
+        let sessionDeck = []; // Oturum boyunca sabit kalacak 10 kart
+        let currentIndex = 0; // Şu an gösterilen kartın sırası (0 - 9)
         let isRevealed = false;
 
         const typeColors = {
@@ -115,10 +115,10 @@
             'Other': 'bg-gray-200 text-gray-700'
         };
 
-        async function loadRandomCard() {
+        async function loadSession() {
             showLoading(true);
             try {
-                const response = await fetch(`${API_URL}?action=get_card`);
+                const response = await fetch(`${API_URL}?action=get_session`);
                 const data = await response.json();
                 
                 if (data.error) {
@@ -127,59 +127,89 @@
                     return;
                 }
 
-                currentRow = data.row;
-                currentNote = data.note || "";
-                currentRevealCount = data.revealCount || 0;
-                isRevealed = false;
-                populateCard(data);
+                sessionDeck = data.cards;
+                currentIndex = 0;
+                showCurrentCard();
             } catch (err) {
                 alert("Ein Fehler ist aufgetreten. Bitte überprüfe deine Verbindung.");
             }
             showLoading(false);
         }
 
-        function populateCard(data) {
-            // Sol üst sayaçları güncelle
-            document.getElementById('counter-stat').innerText = data.counter || 1;
-            document.getElementById('reveal-stat').innerText = currentRevealCount;
+        function showCurrentCard() {
+            if (sessionDeck.length === 0) {
+                alert("Keine Karten mehr im Stapel! Bitte lade die Seite neu.");
+                return;
+            }
 
-            // Almanca kelime ve İngilizce karşılığı
-            document.getElementById('german-text').innerText = data.german;
-            document.getElementById('english-text').innerText = data.english;
+            const card = sessionDeck[currentIndex];
+            isRevealed = false;
+
+            // Arka planda bu kartın görüntülenme sayacını (E sütunu) artır ve yerel objeyi güncelle
+            card.counter += 1;
+            fetch(`${API_URL}?action=increment_counter&row=${card.row}`)
+                .catch(err => console.error("Counter Fehler:", err));
+
+            // Üst bar: Kaçıncı kartta olduğumuzu (1/10) ve sayaçları güncelle
+            document.getElementById('deck-progress').innerText = `${currentIndex + 1}/${sessionDeck.length}`;
+            document.getElementById('counter-stat').innerText = card.counter;
+            document.getElementById('reveal-stat').innerText = card.revealCount;
+
+            // Kart içeriklerini doldur
+            document.getElementById('german-text').innerText = card.german;
+            document.getElementById('english-text').innerText = card.english;
             
-            // Örnek cümleyi görünür olarak Almanca kelimenin altına yaz
             const exampleEl = document.getElementById('example-text');
-            if(data.example && data.example.trim() !== "") {
-                exampleEl.innerText = `"${data.example}"`;
+            if(card.example && card.example.trim() !== "") {
+                exampleEl.innerText = `"${card.example}"`;
                 exampleEl.style.display = 'block';
             } else {
                 exampleEl.style.display = 'none';
             }
 
-            // Çip rengini ayarla
             const chip = document.getElementById('type-chip');
-            chip.innerText = data.type || "Other";
-            chip.className = `text-sm font-bold px-4 py-1 rounded-full uppercase tracking-wider ${typeColors[data.type] || typeColors['Other']}`;
+            chip.innerText = card.type || "Other";
+            chip.className = `text-sm font-bold px-4 py-1 rounded-full uppercase tracking-wider ${typeColors[card.type] || typeColors['Other']}`;
 
-            // Bilinme Rozetini ayarla
-            const badge = document.getElementById('known-badge');
-            if (data.knownCount && data.knownCount > 0) {
-                badge.innerText = `✓ ${data.knownCount}x gewusst`;
-                badge.classList.remove('hidden');
-            } else {
-                badge.classList.add('hidden');
-            }
+            updateKnownBadge(card.knownCount);
+            updateNoteUI(card.note);
 
-            // Not alanını güncelle
-            updateNoteUI(currentNote);
-
-            // Blur'u geri getir
+            // Blur'u sıfırla
             const revealArea = document.getElementById('reveal-area');
             revealArea.classList.add('is-blurred');
             document.getElementById('click-hint').style.display = 'block';
 
-            // Yıldızları çiz
-            renderStars(data.popularity);
+            renderStars(card.popularity);
+        }
+
+        // Sabit sırada bir sonraki karta geç (10. karttan sonra 1. karta döner)
+        function nextCard() {
+            if (sessionDeck.length === 0) return;
+            currentIndex = (currentIndex + 1) % sessionDeck.length;
+            showCurrentCard();
+        }
+
+        // "Ich weiß es": Sayacı +1 artırır, kartı 10'lu listede tutar ve sıradaki karta geçer
+        function markAsKnown() {
+            if (sessionDeck.length === 0) return;
+            const currentCard = sessionDeck[currentIndex];
+            
+            currentCard.knownCount += 1; // Yerel veriyi güncelle ki tekrar dönünce yeni sayı görünsün
+            
+            fetch(`${API_URL}?action=increment_known&row=${currentCard.row}`)
+                .catch(err => console.error("Known-Zähler Fehler:", err));
+                
+            nextCard();
+        }
+
+        function updateKnownBadge(count) {
+            const badge = document.getElementById('known-badge');
+            if (count && count > 0) {
+                badge.innerText = `✓ ${count}x gewusst`;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
         }
 
         function updateNoteUI(note) {
@@ -190,47 +220,41 @@
             if (note && note.trim() !== "") {
                 noteText.innerText = note;
                 noteDisplay.classList.remove('hidden');
-                noteBtnText.innerText = "Notiz bearbeiten";
+                noteBtnText.innerText = "Notiz";
             } else {
                 noteDisplay.classList.add('hidden');
-                noteBtnText.innerText = "Notiz hinzufügen";
+                noteBtnText.innerText = "+ Notiz";
             }
         }
 
         function openNoteDialog() {
-            if (!currentRow) return;
-            const newNote = prompt("Notiz für dieses Wort eingeben:", currentNote);
+            if (sessionDeck.length === 0) return;
+            const currentCard = sessionDeck[currentIndex];
+            const newNote = prompt("Notiz für dieses Wort eingeben:", currentCard.note);
             
             if (newNote !== null) {
-                currentNote = newNote.trim();
-                updateNoteUI(currentNote);
-                fetch(`${API_URL}?action=save_note&row=${currentRow}&note=${encodeURIComponent(currentNote)}`)
+                currentCard.note = newNote.trim();
+                updateNoteUI(currentCard.note);
+                fetch(`${API_URL}?action=save_note&row=${currentCard.row}&note=${encodeURIComponent(currentCard.note)}`)
                     .catch(err => console.error("Notiz konnte nicht gespeichert werden:", err));
             }
         }
 
         function removeBlur() {
+            if (sessionDeck.length === 0) return;
             const revealArea = document.getElementById('reveal-area');
             revealArea.classList.remove('is-blurred');
             document.getElementById('click-hint').style.display = 'none';
 
-            if (!isRevealed && currentRow) {
+            if (!isRevealed) {
                 isRevealed = true;
-                
-                // Ekrandaki Reveal sayacını da anlık olarak +1 artır
-                currentRevealCount += 1;
-                document.getElementById('reveal-stat').innerText = currentRevealCount;
+                const currentCard = sessionDeck[currentIndex];
+                currentCard.revealCount += 1;
+                document.getElementById('reveal-stat').innerText = currentCard.revealCount;
 
-                fetch(`${API_URL}?action=increment_reveal&row=${currentRow}`)
+                fetch(`${API_URL}?action=increment_reveal&row=${currentCard.row}`)
                     .catch(err => console.error("Reveal-Zähler Fehler:", err));
             }
-        }
-
-        function markAsKnown() {
-            if (!currentRow) return;
-            fetch(`${API_URL}?action=increment_known&row=${currentRow}`)
-                .catch(err => console.error("Known-Zähler Fehler:", err));
-            loadRandomCard();
         }
 
         function renderStars(currentRating) {
@@ -248,18 +272,28 @@
         }
 
         function rateCard(rating) {
+            if (sessionDeck.length === 0) return;
+            const currentCard = sessionDeck[currentIndex];
+            currentCard.popularity = rating;
             renderStars(rating);
-            if(!currentRow) return;
-            fetch(`${API_URL}?action=update_popularity&row=${currentRow}&rating=${rating}`)
+            
+            fetch(`${API_URL}?action=update_popularity&row=${currentCard.row}&rating=${rating}`)
                 .catch(err => console.error("Sterne konnten nicht aktualisiert werden", err));
         }
 
-        async function hideCard() {
-            if(!currentRow) return;
+        function hideCard() {
+            if (sessionDeck.length === 0) return;
             if(confirm("Dieses Wort wird nicht mehr angezeigt. Bist du sicher?")) {
-                showLoading(true);
-                await fetch(`${API_URL}?action=hide_card&row=${currentRow}`);
-                loadRandomCard();
+                const hiddenCard = sessionDeck.splice(currentIndex, 1)[0]; // Listeden çıkar
+                
+                fetch(`${API_URL}?action=hide_card&row=${hiddenCard.row}`)
+                    .catch(err => console.error("Hide Fehler:", err));
+                
+                // Eğer son kart silindiyse başa sar
+                if (currentIndex >= sessionDeck.length) {
+                    currentIndex = 0;
+                }
+                showCurrentCard();
             }
         }
 
@@ -267,7 +301,7 @@
             document.getElementById('loading').style.display = show ? 'flex' : 'none';
         }
 
-        window.onload = loadRandomCard;
+        window.onload = loadSession;
     </script>
 </body>
 </html>
