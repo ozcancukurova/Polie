@@ -20,15 +20,26 @@
             <p class="text-gray-500 font-semibold animate-pulse">Wird geladen...</p>
         </div>
 
-        <!-- Üst Bar (Not Ekleme Butonu) -->
-        <div class="w-full flex justify-end p-4 pb-0">
+        <!-- Üst Bar: Sol tarafta Counter & Reveal sayaçları, Sağ tarafta Not Ekleme -->
+        <div class="w-full flex items-center justify-between p-4 pb-0">
+            <!-- Sayaçlar (Sol Üst) -->
+            <div class="flex items-center gap-2 text-xs font-semibold text-gray-500">
+                <span title="Angesehen (Counter)" class="bg-gray-100 px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                    👁️ <span id="counter-stat">0</span>
+                </span>
+                <span title="Aufgedeckt (Reveal Count)" class="bg-gray-100 px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                    💡 <span id="reveal-stat">0</span>
+                </span>
+            </div>
+
+            <!-- Not Butonu (Sağ Üst) -->
             <button onclick="openNoteDialog()" id="note-btn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition flex items-center gap-1.5">
-                <span id="note-btn-text">Notiz hinzufügen</span>
+                <span>📝</span> <span id="note-btn-text">Notiz hinzufügen</span>
             </button>
         </div>
 
         <!-- Kart İçeriği -->
-        <div class="flex-grow flex flex-col items-center justify-center p-6 pt-2 text-center pb-28">
+        <div class="flex-grow flex flex-col items-center justify-center p-6 pt-4 text-center pb-28">
             
             <!-- Üst Bilgi: Type Chip & Bilinme Rozeti -->
             <div class="flex items-center justify-center gap-2 mb-5">
@@ -41,9 +52,12 @@
             </div>
 
             <!-- German Text -->
-            <h1 id="german-text" class="text-4xl font-extrabold text-gray-800 mb-6 leading-tight">
+            <h1 id="german-text" class="text-4xl font-extrabold text-gray-800 mb-3 leading-tight">
                 ...
             </h1>
+
+            <!-- Example Text (Artık doğrudan görünür ve Almanca kelimenin hemen altında) -->
+            <p id="example-text" class="text-lg text-gray-600 italic mb-6 max-w-sm leading-snug"></p>
 
             <!-- Kayıtlı Not Alanı (Eğer not varsa görünür) -->
             <div id="note-display" onclick="openNoteDialog()" class="hidden cursor-pointer bg-amber-50/80 border border-amber-200 text-amber-900 text-sm rounded-xl px-4 py-2.5 mb-6 w-full text-left shadow-sm">
@@ -51,11 +65,10 @@
                 <p id="note-text" class="italic"></p>
             </div>
 
-            <!-- English & Example (Blurlu Alan) -->
+            <!-- Sadece English Çeviri (Blurlu Alan) -->
             <div id="reveal-area" class="reveal-content is-blurred bg-gray-100 rounded-xl p-6 w-full mb-8 shadow-inner" onclick="removeBlur()">
                 <div class="text-xs text-gray-400 mb-1 uppercase tracking-widest font-semibold" id="click-hint">Zum Aufdecken klicken</div>
-                <p id="english-text" class="text-2xl font-medium text-indigo-600 mb-3"></p>
-                <p id="example-text" class="text-lg text-gray-600 italic"></p>
+                <p id="english-text" class="text-2xl font-medium text-indigo-600"></p>
             </div>
 
             <!-- Stars (Popularity) -->
@@ -91,6 +104,7 @@
         
         let currentRow = null;
         let currentNote = "";
+        let currentRevealCount = 0;
         let isRevealed = false;
 
         const typeColors = {
@@ -115,6 +129,7 @@
 
                 currentRow = data.row;
                 currentNote = data.note || "";
+                currentRevealCount = data.revealCount || 0;
                 isRevealed = false;
                 populateCard(data);
             } catch (err) {
@@ -124,9 +139,15 @@
         }
 
         function populateCard(data) {
+            // Sol üst sayaçları güncelle
+            document.getElementById('counter-stat').innerText = data.counter || 1;
+            document.getElementById('reveal-stat').innerText = currentRevealCount;
+
+            // Almanca kelime ve İngilizce karşılığı
             document.getElementById('german-text').innerText = data.german;
             document.getElementById('english-text').innerText = data.english;
             
+            // Örnek cümleyi görünür olarak Almanca kelimenin altına yaz
             const exampleEl = document.getElementById('example-text');
             if(data.example && data.example.trim() !== "") {
                 exampleEl.innerText = `"${data.example}"`;
@@ -176,19 +197,13 @@
             }
         }
 
-        // Native Dialog ile Not Ekleme / Düzenleme
         function openNoteDialog() {
             if (!currentRow) return;
-            
-            // Telefonun klavyesini tetikleyen native prompt penceresi
             const newNote = prompt("Notiz für dieses Wort eingeben:", currentNote);
             
-            // Kullanıcı "İptal"e basmadıysa (null değilse) kaydet
             if (newNote !== null) {
                 currentNote = newNote.trim();
-                updateNoteUI(currentNote); // Ekranda anında güncelle
-                
-                // Arka planda Google Sheets'e (J sütunu) yaz
+                updateNoteUI(currentNote);
                 fetch(`${API_URL}?action=save_note&row=${currentRow}&note=${encodeURIComponent(currentNote)}`)
                     .catch(err => console.error("Notiz konnte nicht gespeichert werden:", err));
             }
@@ -201,6 +216,11 @@
 
             if (!isRevealed && currentRow) {
                 isRevealed = true;
+                
+                // Ekrandaki Reveal sayacını da anlık olarak +1 artır
+                currentRevealCount += 1;
+                document.getElementById('reveal-stat').innerText = currentRevealCount;
+
                 fetch(`${API_URL}?action=increment_reveal&row=${currentRow}`)
                     .catch(err => console.error("Reveal-Zähler Fehler:", err));
             }
