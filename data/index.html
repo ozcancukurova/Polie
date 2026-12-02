@@ -69,7 +69,7 @@
             </div>
 
             <!-- Sadece English Çeviri (Blurlu Alan) -->
-            <div id="reveal-area" class="reveal-content is-blurred bg-gray-100 rounded-xl p-6 w-full mb-8 shadow-inner" onclick="removeBlur()">
+            <div id="reveal-area" class="reveal-content is-blurred bg-gray-100 rounded-xl p-6 w-full mb-8 shadow-inner flex items-center justify-center min-h-[84px]" onclick="removeBlur()">
                 <p id="english-text" class="text-2xl font-medium text-indigo-600"></p>
             </div>
 
@@ -102,8 +102,8 @@
     <script>
         const API_URL = "https://script.google.com/macros/s/AKfycbxiq-oZ9L2TVbUqRpd4Vbvm-SIyg6QLHj_aASIt232jAPJ4_H1LTdfT78FFAhDN2O_5RA/exec"; 
         
-        let sessionDeck = []; // Oturum boyunca sabit kalacak 10 kart
-        let currentIndex = 0; // Şu an gösterilen kartın sırası (0 - 9)
+        let sessionDeck = [];
+        let currentIndex = 0;
         let isRevealed = false;
 
         const typeColors = {
@@ -144,17 +144,14 @@
             const card = sessionDeck[currentIndex];
             isRevealed = false;
 
-            // Arka planda bu kartın görüntülenme sayacını (E sütunu) artır ve yerel objeyi güncelle
             card.counter += 1;
             fetch(`${API_URL}?action=increment_counter&row=${card.row}`)
                 .catch(err => console.error("Counter Fehler:", err));
 
-            // Üst bar: Kaçıncı kartta olduğumuzu (1/10) ve sayaçları güncelle
             document.getElementById('deck-progress').innerText = `${currentIndex + 1}/${sessionDeck.length}`;
             document.getElementById('counter-stat').innerText = card.counter;
             document.getElementById('reveal-stat').innerText = card.revealCount;
 
-            // Kart içeriklerini doldur
             document.getElementById('german-text').innerText = card.german;
             document.getElementById('english-text').innerText = card.english;
             
@@ -173,27 +170,23 @@
             updateKnownBadge(card.knownCount);
             updateNoteUI(card.note);
 
-            // Blur'u sıfırla
             const revealArea = document.getElementById('reveal-area');
             revealArea.classList.add('is-blurred');
-            document.getElementById('click-hint').style.display = 'block';
 
             renderStars(card.popularity);
         }
 
-        // Sabit sırada bir sonraki karta geç (10. karttan sonra 1. karta döner)
         function nextCard() {
             if (sessionDeck.length === 0) return;
             currentIndex = (currentIndex + 1) % sessionDeck.length;
             showCurrentCard();
         }
 
-        // "Ich weiß es": Sayacı +1 artırır, kartı 10'lu listede tutar ve sıradaki karta geçer
         function markAsKnown() {
             if (sessionDeck.length === 0) return;
             const currentCard = sessionDeck[currentIndex];
             
-            currentCard.knownCount += 1; // Yerel veriyi güncelle ki tekrar dönünce yeni sayı görünsün
+            currentCard.knownCount += 1;
             
             fetch(`${API_URL}?action=increment_known&row=${currentCard.row}`)
                 .catch(err => console.error("Known-Zähler Fehler:", err));
@@ -243,7 +236,6 @@
             if (sessionDeck.length === 0) return;
             const revealArea = document.getElementById('reveal-area');
             revealArea.classList.remove('is-blurred');
-            document.getElementById('click-hint').style.display = 'none';
 
             if (!isRevealed) {
                 isRevealed = true;
@@ -283,12 +275,11 @@
         function hideCard() {
             if (sessionDeck.length === 0) return;
             if(confirm("Dieses Wort wird nicht mehr angezeigt. Bist du sicher?")) {
-                const hiddenCard = sessionDeck.splice(currentIndex, 1)[0]; // Listeden çıkar
+                const hiddenCard = sessionDeck.splice(currentIndex, 1)[0];
                 
                 fetch(`${API_URL}?action=hide_card&row=${hiddenCard.row}`)
                     .catch(err => console.error("Hide Fehler:", err));
                 
-                // Eğer son kart silindiyse başa sar
                 if (currentIndex >= sessionDeck.length) {
                     currentIndex = 0;
                 }
